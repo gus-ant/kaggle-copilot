@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaggle AI Copilot — Documentação Oficial</title>
+  <meta name="description" content="Documentação técnica completa do Kaggle AI Copilot: extensão Chrome Manifest V3 zero-backend para depuração e otimização de notebooks no Kaggle com Gemini, DeepSeek e Ollama." />
+  <style>
+    :root {
+      --bg: #0b1016;
+      --bg-surface: #121922;
+      --bg-elevated: #19222d;
+      --bg-code: #080c11;
+      --border: #24303e;
+      --border-strong: #324254;
+      --text: #e6edf5;
+      --text-muted: #93a4b8;
+      --text-dim: #6b7d93;
+      --accent: #20beff;
+      --accent-soft: rgba(32, 190, 255, 0.12);
+      --accent-border: rgba(32, 190, 255, 0.35);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sidebar-w: 268px;
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.875em;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 0.12em 0.42em;
+      border-radius: 4px;
+      color: #cfe9f7;
+    }
+
+    pre {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      color: #dbe7f3;
+    }
+
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      padding: 0 10px 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .nav-link {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--bg-elevated);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Mobile topbar */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Main Content */
+    .main {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 44px 40px 80px;
+    }
+
+    .hero {
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 40px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .badge-green {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--green);
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 38px);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .hero p {
+      font-size: 16.5px;
+      color: var(--text-muted);
+      max-width: 72ch;
+    }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06131f;
+    }
+
+    .btn-primary:hover {
+      background: #42c9ff;
+      border-color: #42c9ff;
+      color: #06131f;
+    }
+
+    section {
+      margin-bottom: 48px;
+      scroll-margin-top: 24px;
+    }
+
+    h2 {
+      font-size: 22px;
+      letter-spacing: -0.015em;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 16.5px;
+      margin: 22px 0 10px;
+      color: var(--text);
+    }
+
+    p + p {
+      margin-top: 12px;
+    }
+
+    ul, ol {
+      padding-left: 20px;
+      margin-top: 10px;
+    }
+
+    li + li {
+      margin-top: 6px;
+    }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-title {
+      font-weight: 650;
+      font-size: 15px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Architecture Flow */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .arch-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .arch-box strong {
+      font-size: 14px;
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    .arch-box span {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .arch-arrow {
+      display: grid;
+      place-items: center;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 18px;
+      padding: 0 2px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--bg-surface);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 13.5px;
+    }
+
+    .callout-info {
+      border-left: 3px solid var(--accent);
+      background: rgba(32, 190, 255, 0.06);
+    }
+
+    .callout-warn {
+      border-left: 3px solid var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout-danger {
+      border-left: 3px solid var(--red);
+      background: var(--red-soft);
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    /* Code block with copy */
+    .code-block {
+      position: relative;
+      margin-top: 12px;
+    }
+
+    .copy-code-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .copy-code-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    footer.doc-footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--text-dim);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .mobile-bar {
+        display: flex;
+      }
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--sidebar-w);
+        z-index: 40;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main {
+        padding: 28px 18px 64px;
+      }
+      .grid-3, .grid-2, .arch-flow {
+        grid-template-columns: 1fr;
+      }
+      .arch-arrow {
+        transform: rotate(90deg);
+        padding: 4px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="mobile-bar">
+    <strong>Kaggle AI Copilot</strong>
+    <button class="menu-btn" id="menu-toggle" type="button">Menu</button>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">K</div>
+        <div>
+          <div class="brand-title">Kaggle AI Copilot</div>
+          <div class="brand-sub">v1.0.0 · Manifest V3</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <div class="nav-label">Introdução</div>
+        <a class="nav-link" href="#visao-geral">Visão Geral</a>
+        <a class="nav-link" href="#instalacao">Instalação e Uso</a>
+        <a class="nav-link" href="#estrutura">Estrutura de Arquivos</a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-label">Arquitetura</div>
+        <a class="nav-link" href="#arquitetura">Fluxo de Dados (3 Contextos)</a>
+        <a class="nav-link" href="#dom-kaggle">Detecção de Erros e DOM</a>
+        <a class="nav-link" href="#mensagens">Contrato de Mensagens</a>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-label">Provedores e Segurança</div>
+        <a class="nav-link" href="#provedores">Provedores de IA (BYOK &amp; Local)</a>
+        <a class="nav-link" href="#guardrails">Guardrails, CSP e Permissões</a>
+        <a class="nav-link" href="#roadmap">Roadmap Pós-v1</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span>Zero-backend · Vanilla ES2022</span>
+        <span>Extensão Chrome Side Panel</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="hero" id="visao-geral">
+        <div class="badges">
+          <span class="badge badge-accent">Chrome Manifest V3</span>
+          <span class="badge badge-green">Zero-Backend</span>
+          <span class="badge">Vanilla ES2022</span>
+          <span class="badge">BYOK + Ollama Local</span>
+        </div>
+
+        <h1>Kaggle AI Copilot</h1>
+        <p>
+          Extensão de navegador <strong>zero-backend</strong> que integra um copiloto de Inteligência Artificial diretamente aos notebooks do Kaggle. O usuário traz sua própria chave de API (<strong>Google Gemini</strong> ou <strong>DeepSeek</strong>) ou conecta a uma instância local do <strong>Ollama</strong>, sem intermediários, bundlers ou servidores externos.
+        </p>
+
+        <div class="quick-links">
+          <a class="btn btn-primary" href="#instalacao">Instalar no Chrome</a>
+          <a class="btn" href="#arquitetura">Ver Arquitetura</a>
+          <a class="btn" href="#mensagens">Contrato de Mensagens</a>
+        </div>
+
+        <div class="grid-3" style="margin-top: 26px;">
+          <div class="card">
+            <div class="card-title">Captura Automática de Erros <span class="tag">content.js</span></div>
+            <p>Observa o DOM do editor Jupyter/Kaggle com <code>MutationObserver</code> e injeta o botão <strong>✨ Corrigir erro com IA</strong> acima do traceback.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">Leitura Completa do Notebook <span class="tag">EXTRACT_NOTEBOOK</span></div>
+            <p>Extrai todas as células de código do notebook ativo para permitir perguntas sobre arquitetura, features e otimizações no Side Panel.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">CSP-Safe &amp; Zero Build Step <span class="tag">Vanilla JS</span></div>
+            <p>Sem <code>webpack</code>, <code>vite</code> ou <code>node_modules</code>. Renderização de Markdown feita localmente via DOM seguro (<code>textContent</code>).</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="instalacao">
+        <h2>Instalação e Uso</h2>
+        <p>
+          Como o projeto não possui etapa de build, a extensão é carregada diretamente no Google Chrome em modo de desenvolvedor.
+        </p>
+
+        <h3>1. Carregar a extensão no Chrome</h3>
+        <ol>
+          <li>Abra <code>chrome://extensions</code> no navegador.</li>
+          <li>Ative o <strong>Modo do desenvolvedor</strong> no canto superior direito.</li>
+          <li>Clique em <strong>Carregar sem compactação</strong> (<em>Load unpacked</em>) e selecione a pasta raiz do projeto (<code>kaggle-copilot/</code>).</li>
+          <li>Abra qualquer notebook no Kaggle. Clique no ícone da extensão na barra do navegador ou no botão <strong>✨ Corrigir erro com IA</strong> em uma célula que falhou.</li>
+        </ol>
+
+        <h3>2. Configurar Provedor e Chave de API</h3>
+        <p>
+          No Side Panel, clique em <strong>⚙️ Config</strong>. Na primeira abertura (quando ainda não existe <code>copilotConfig</code> em <code>chrome.storage.local</code>), o painel de configurações abre automaticamente. Escolha entre:
+        </p>
+        <ul>
+          <li><strong>Google Gemini</strong> — requer API Key (salva localmente no navegador).</li>
+          <li><strong>DeepSeek</strong> — requer API Key (salva localmente no navegador).</li>
+          <li><strong>Ollama Local</strong> — oculta o campo de API Key e conecta em <code>http://localhost:11434</code>.</li>
+        </ul>
+
+        <h3>3. Usando com Ollama Local</h3>
+        <p>
+          Por padrão, o daemon do Ollama bloqueia origens de extensões do Chrome. Para permitir requisições vindas do Side Panel, inicie o Ollama com a variável de ambiente <code>OLLAMA_ORIGINS</code>:
+        </p>
+        <div class="code-block">
+          <button class="copy-code-btn" type="button">Copiar</button>
+          <pre><code># Windows (PowerShell)
+$env:OLLAMA_ORIGINS="chrome-extension://*"
+ollama serve
+
+# Linux / macOS
+OLLAMA_ORIGINS="chrome-extension://*" ollama serve</code></pre>
+        </div>
+      </section>
+
+      <section id="estrutura">
+        <h2>Estrutura de Arquivos</h2>
+        <p>Todos os arquivos da v1 residem na raiz e na pasta <code>sidepanel/</code>:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Arquivo</th>
+                <th>Camada</th>
+                <th>Responsabilidade</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>manifest.json</code></td>
+                <td>Configuração MV3</td>
+                <td>Declara permissões (<code>sidePanel</code>, <code>storage</code>, <code>activeTab</code>), <code>host_permissions</code>, Service Worker e content script com <code>"all_frames": true</code>.</td>
+              </tr>
+              <tr>
+                <td><code>content.js</code></td>
+                <td>Content Script</td>
+                <td>Executa nas páginas do Kaggle e dentro do iframe do Jupyter; observa erros de execução, injeta o botão de correção e extrai células do notebook.</td>
+              </tr>
+              <tr>
+                <td><code>styles.css</code></td>
+                <td>Estilo Injetado</td>
+                <td>Estiliza o botão <code>.kaggle-ai-fix-btn</code> exibido acima dos outputs de erro no notebook.</td>
+              </tr>
+              <tr>
+                <td><code>background.js</code></td>
+                <td>Service Worker</td>
+                <td>Configura abertura do Side Panel ao clicar no ícone e roteia <code>ANALYZE_ERROR</code> evitando <em>race condition</em> via <code>chrome.storage.local</code>.</td>
+              </tr>
+              <tr>
+                <td><code>sidepanel/sidepanel.html</code></td>
+                <td>Side Panel UI</td>
+                <td>Interface dark mode com cabeçalho, drawer de configurações (<code>#settings-panel</code>), barra de contexto e área de chat.</td>
+              </tr>
+              <tr>
+                <td><code>sidepanel/sidepanel.js</code></td>
+                <td>Lógica &amp; LLM</td>
+                <td>Gerencia configurações, escuta contextos de erro/notebook, executa chamadas <code>fetch</code> para Gemini/DeepSeek/Ollama e renderiza Markdown de forma segura.</td>
+              </tr>
+              <tr>
+                <td><code>GEMINI.md</code></td>
+                <td>Especificação</td>
+                <td>Documenta a especificação arquitetural da v1, guardrails técnicos e roadmap de evolução.</td>
+              </tr>
+              <tr>
+                <td><code>README.md</code></td>
+                <td>Guia Rápido</td>
+                <td>Resumo de estrutura, instalação no Chrome e comando para uso com Ollama local.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="arquitetura">
+        <h2>Arquitetura e Fluxo de Dados</h2>
+        <p>
+          A extensão opera 100% no cliente, dividida em <strong>três contextos isolados do Chrome</strong> que se comunicam via <code>chrome.runtime</code>, <code>chrome.tabs</code> e <code>chrome.storage.local</code>:
+        </p>
+
+        <div class="arch-flow">
+          <div class="arch-box">
+            <strong>1. content.js + styles.css</strong>
+            <span>Roda no iframe <code>jupyter-proxy.kaggle.net</code> (<code>all_frames: true</code>).</span>
+            <span>Detecta erros via <code>MutationObserver</code>, injeta <code>.kaggle-ai-fix-btn</code> e extrai código de células.</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">
+            <strong>2. background.js</strong>
+            <span>Service Worker roteador.</span>
+            <span>Salva <code>pendingErrorContext</code> no storage, abre o Side Panel e dispara <code>RENDER_ERROR_CONTEXT</code>.</span>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-box">
+            <strong>3. sidepanel.html / .js</strong>
+            <span>Side Panel UI da extensão.</span>
+            <span>Executa <code>fetch</code> direto para Gemini, DeepSeek ou Ollama (sem bloqueio de CORS da página) e renderiza resposta.</span>
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <strong>Prevenção de Race Condition na abertura do Side Panel</strong>
+          Quando o usuário clica em <strong>✨ Corrigir erro com IA</strong> e o Side Panel ainda está fechado, o <code>background.js</code> primeiro persiste <code>pendingErrorContext</code> em <code>chrome.storage.local</code>, depois chama <code>chrome.sidePanel.open({ tabId })</code> e envia <code>RENDER_ERROR_CONTEXT</code>. Se o painel ainda estiver inicializando e perder a mensagem em tempo real, o evento <code>DOMContentLoaded</code> do <code>sidepanel.js</code> executa <code>checkPendingErrorContext()</code>, lê o contexto salvo e o remove imediatamente do storage.
+        </div>
+      </section>
+
+      <section id="dom-kaggle">
+        <h2>Detecção de Erros e Extração do DOM</h2>
+        <p>
+          O Kaggle renderiza o editor de notebooks dentro de um iframe cross-origin (<code>https://*.jupyter-proxy.kaggle.net/*</code>). Por isso, o <code>content.js</code> é injetado com <code>"all_frames": true</code> em <code>document_idle</code> e opera diretamente sobre os seletores do Jupyter/Monaco/CodeMirror.
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Seletores de Erro e Célula</div>
+            <p>
+              <strong>Erro (<code>ERROR_SELECTOR</code>):</strong><br />
+              <code>.jp-OutputArea-output[data-mime-type="application/vnd.jupyter.stderr"], .output_error</code>
+            </p>
+            <p style="margin-top: 8px;">
+              <strong>Célula (<code>CELL_SELECTOR</code>):</strong><br />
+              <code>.jp-Cell, .cell</code>
+            </p>
+            <p style="margin-top: 8px;">
+              <strong>Linhas de código (<code>CODE_LINE_SELECTOR</code>):</strong><br />
+              <code>.view-line, .CodeMirror-line</code> (com fallback para <code>.jp-InputArea-editor, .input_area</code>)
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Comportamento do Extrator</div>
+            <p>
+              1. <code>scanForErrors()</code> varre o DOM inicial e um <code>MutationObserver</code> em <code>document.body</code> (<code>childList: true, subtree: true</code>) monitora novos nós adicionados.
+            </p>
+            <p style="margin-top: 8px;">
+              2. <code>injectFixButton()</code> verifica se já existe <code>.kaggle-ai-fix-btn</code> na célula para evitar duplicação e insere o botão antes do elemento de erro.
+            </p>
+            <p style="margin-top: 8px;">
+              3. Ao receber <code>EXTRACT_NOTEBOOK</code>, frames sem células (<code>cells.length === 0</code>) ignoram a chamada; apenas o frame do editor responde com os blocos formatados como <code># --- Célula N ---</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="mensagens">
+        <h2>Contrato de Mensagens</h2>
+        <p>Comunicação tipada via <code>chrome.runtime.sendMessage</code> e <code>chrome.tabs.sendMessage</code>:</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Origem → Destino</th>
+                <th>Payload / Resposta</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ANALYZE_ERROR</code></td>
+                <td><code>content.js</code> → <code>background.js</code></td>
+                <td>
+                  <code>{ type: "ANALYZE_ERROR", payload: { code: string, error: string } }</code><br />
+                  Resposta imediata do listener: <code>{ ok: true }</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>RENDER_ERROR_CONTEXT</code></td>
+                <td><code>background.js</code> → <code>sidepanel.js</code></td>
+                <td>
+                  <code>{ type: "RENDER_ERROR_CONTEXT", payload: { code: string, error: string } }</code><br />
+                  Dispara análise automática com o prompt <em>"Analise o erro desta célula do Kaggle e me dê o código corrigido."</em>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>EXTRACT_NOTEBOOK</code></td>
+                <td><code>sidepanel.js</code> → <code>content.js</code></td>
+                <td>
+                  Request: <code>{ type: "EXTRACT_NOTEBOOK" }</code><br />
+                  Response: <code>{ code: string, cellCount: number }</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="provedores">
+        <h2>Provedores de IA, Endpoints e Prompting</h2>
+        <p>
+          As requisições HTTP são feitas diretamente do Side Panel (<code>sidepanel/sidepanel.js</code>), contornando restrições de CORS da página do Kaggle graças às <code>host_permissions</code> do manifesto.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Provedor</th>
+                <th>Modelo Padrão</th>
+                <th>Endpoint &amp; Parâmetros</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Google Gemini</strong> (<code>gemini</code>)</td>
+                <td><code>gemini-2.5-flash</code></td>
+                <td><code>POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}</code><br />Usa <code>systemInstruction</code> e <code>generationConfig: { temperature: 0.2 }</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>DeepSeek</strong> (<code>deepseek</code>)</td>
+                <td><code>deepseek-chat</code></td>
+                <td><code>POST https://api.deepseek.com/chat/completions</code><br />Header <code>Authorization: Bearer {apiKey}</code>, <code>temperature: 0.2</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>Ollama Local</strong> (<code>ollama</code>)</td>
+                <td><code>qwen2.5-coder:7b</code></td>
+                <td><code>POST http://localhost:11434/api/chat</code><br />Envia <code>stream: false</code>; não exige API Key.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>System Prompt e Contexto Enviado</h3>
+        <ul>
+          <li><strong>Persona:</strong> Grandmaster do Kaggle e Engenheiro de Machine Learning Sênior.</li>
+          <li><strong>Regras do prompt:</strong> objetividade, explicação da causa raiz em até 2 frases curtas, código Python corrigido pronto para rodar em bloco <code>```python</code> e consideração das bibliotecas padrão do Kaggle (<code>pandas</code>, <code>numpy</code>, <code>scikit-learn</code>, <code>lightgbm</code>, <code>xgboost</code>, <code>catboost</code>, <code>pytorch</code>, <code>timm</code>).</li>
+          <li><strong>Contexto de erro:</strong> anexa <code>--- CÓDIGO DA CÉLULA ---</code> e <code>--- TRACEBACK DO ERRO ---</code> e, após o envio, converte <code>currentContext</code> para <code>{ type: 'notebook', code }</code> para não repetir o traceback em perguntas seguintes.</li>
+          <li><strong>Contexto de notebook completo:</strong> na primeira mensagem do histórico (<code>chatHistory.length === 0</code>), anexa até <code>18.000</code> caracteres do código extraído (<code>currentContext.code.slice(0, 18000)</code>).</li>
+        </ul>
+      </section>
+
+      <section id="guardrails">
+        <h2>Guardrails Técnicos, CSP e Permissões</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Restrições Inegociáveis</div>
+            <ul>
+              <li><strong>Zero Build Step na v1:</strong> apenas Vanilla JS (ES2022), HTML e CSS puros.</li>
+              <li><strong>CSP do Manifest V3:</strong> proibido importar scripts externos via CDN (<code>&lt;script src="https://..."&gt;</code>).</li>
+              <li><strong>Renderização Segura:</strong> o parser em <code>appendAssistantMessage()</code> divide blocos <code>```lang ... ```</code> e código inline <code>`...`</code> usando apenas <code>document.createElement</code>, <code>document.createTextNode</code> e <code>textContent</code> (nunca <code>innerHTML</code> para respostas de LLM).</li>
+              <li><strong>Suporte a Iframes:</strong> <code>"all_frames": true</code> é obrigatório em <code>manifest.json</code>.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Permissões no <code>manifest.json</code></div>
+            <p><strong>Permissions:</strong> <code>sidePanel</code>, <code>storage</code>, <code>activeTab</code>.</p>
+            <p style="margin-top: 8px;"><strong>Host Permissions:</strong></p>
+            <ul>
+              <li><code>https://*.kaggle.com/*</code></li>
+              <li><code>https://*.jupyter-proxy.kaggle.net/*</code></li>
+              <li><code>https://generativelanguage.googleapis.com/*</code></li>
+              <li><code>https://api.deepseek.com/*</code></li>
+              <li><code>http://localhost:11434/*</code></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="roadmap">
+        <h2>Roadmap de Evolução (Pós-v1)</h2>
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-title">v1.1 <span class="tag">Contexto de Dados</span></div>
+            <p>Injetar snippet invisível ou ler outputs de <code>df.info()</code> / <code>df.head()</code> já presentes no DOM para dar visibilidade das colunas do dataset ao LLM.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">v1.2 <span class="tag">RAG da Competição</span></div>
+            <p>Capturar o slug da competição na URL (<code>kaggle.com/competitions/&lt;slug&gt;</code>) e buscar discussões/notebooks públicos via API pública do Kaggle para enriquecer o prompt.</p>
+          </div>
+          <div class="card">
+            <div class="card-title">v2.0 <span class="tag">Agente Autônomo</span></div>
+            <p>Loop de execução automática: gera código → injeta na célula → dispara <code>Shift+Enter</code> → lê output/erro → itera até melhorar a métrica de validação.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        <span>Kaggle AI Copilot · Documentação Técnica v1.0.0</span>
+        <span>Publicado via GitHub Pages (<code>/docs</code>)</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Mobile sidebar toggle
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menu-toggle');
+    menuToggle?.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    document.querySelectorAll('.nav-link').forEach((link) => {
+      link.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+      });
+    });
+
+    // Active section highlight on scroll
+    const sections = Array.from(document.querySelectorAll('main section[id]'));
+    const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute('id');
+            navLinks.forEach((l) => {
+              l.classList.toggle('active', l.getAttribute('href') === `#${id}`);
+            });
+          }
+        });
+      },
+      { rootMargin: '-20% 0px -68% 0px' }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    // Copy buttons on code blocks
+    document.querySelectorAll('.copy-code-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = btn.parentElement?.querySelector('pre')?.textContent || '';
+        navigator.clipboard.writeText(code);
+        btn.textContent = 'Copiado!';
+        setTimeout(() => {
+          btn.textContent = 'Copiar';
+        }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>
