@@ -1,3 +1,5 @@
+const ext = globalThis.browser ?? globalThis.chrome;
+
 const DEFAULT_MODELS = {
   gemini: 'gemini-2.5-flash',
   deepseek: 'deepseek-chat',
@@ -32,9 +34,21 @@ const btnSend = document.getElementById('btn-send');
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', async () => {
+  await clearActionBadge();
   await loadSettings();
   await checkPendingErrorContext();
 });
+
+async function clearActionBadge() {
+  try {
+    const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id && ext.action?.setBadgeText) {
+      await ext.action.setBadgeText({ text: '', tabId: tab.id });
+    }
+  } catch {
+    // Ignora caso a API de badge não esteja disponível
+  }
+}
 
 // Alternar painel de configurações
 btnToggleSettings.addEventListener('click', () => {
@@ -54,13 +68,13 @@ btnSaveSettings.addEventListener('click', async () => {
     apiKey: apiKeyInput.value.trim()
   };
 
-  await chrome.storage.local.set({ copilotConfig: config });
+  await ext.storage.local.set({ copilotConfig: config });
   settingsPanel.classList.remove('open');
   appendSystemMessage(`Configuração salva: ${config.provider.toUpperCase()} (${config.model})`);
 });
 
 async function loadSettings() {
-  const { copilotConfig } = await chrome.storage.local.get('copilotConfig');
+  const { copilotConfig } = await ext.storage.local.get('copilotConfig');
   if (copilotConfig) {
     providerSelect.value = copilotConfig.provider || 'gemini';
     modelInput.value = copilotConfig.model || DEFAULT_MODELS[providerSelect.value];
@@ -74,17 +88,18 @@ async function loadSettings() {
 }
 
 // Receber contexto de erro em tempo real do background.js
-chrome.runtime.onMessage.addListener((message) => {
+ext.runtime.onMessage.addListener((message) => {
   if (message.type === 'RENDER_ERROR_CONTEXT' && message.payload) {
+    clearActionBadge();
     handleIncomingError(message.payload);
   }
 });
 
 // Fallback contra race condition se o Side Panel acabou de ser aberto
 async function checkPendingErrorContext() {
-  const { pendingErrorContext } = await chrome.storage.local.get('pendingErrorContext');
+  const { pendingErrorContext } = await ext.storage.local.get('pendingErrorContext');
   if (pendingErrorContext) {
-    await chrome.storage.local.remove('pendingErrorContext');
+    await ext.storage.local.remove('pendingErrorContext');
     handleIncomingError(pendingErrorContext);
   }
 }
@@ -106,27 +121,28 @@ function handleIncomingError(payload) {
 // Botão para ler todas as células do notebook ativo
 btnReadNotebook.addEventListener('click', async () => {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) return;
 
     // Envia mensagem para o content.js dentro do iframe do Kaggle
-    chrome.tabs.sendMessage(tab.id, { type: 'EXTRACT_NOTEBOOK' }, (response) => {
-      if (chrome.runtime.lastError || !response?.code) {
-        appendSystemMessage('Não foi possível ler as células. Certifique-se de estar com o editor do notebook aberto.');
-        return;
-      }
+    const response = await ext.tabs.sendMessage(tab.id, { type: 'EXTRACT_NOTEBOOK' });
+    if (!response?.code) {
+      appendSystemMessage('Não foi possível ler as células. Certifique-se de estar com o editor do notebook aberto.');
+      return;
+    }
 
-      currentContext = {
-        type: 'notebook',
-        code: response.code
-      };
+    currentContext = {
+      type: 'notebook',
+      code: response.code
+    };
 
-      contextBadge.textContent = `🟢 Notebook lido (${response.cellCount || '?'} células)`;
-      contextBadge.classList.add('active');
-      appendSystemMessage('Contexto do notebook carregado! Pode fazer perguntas sobre o código.');
-    });
+    contextBadge.textContent = `🟢 Notebook lido (${response.cellCount || '?'} células)`;
+    contextBadge.classList.add('active');
+    appendSystemMessage('Contexto do notebook carregado! Pode fazer perguntas sobre o código.');
   } catch (err) {
-    appendSystemMessage(`Erro ao ler aba: ${err.message}`);
+    appendSystemMessage(
+      `Não foi possível ler as células (${err.message}). Certifique-se de estar com o editor do notebook aberto.`
+    );
   }
 });
 
@@ -156,7 +172,7 @@ promptInput.addEventListener('keydown', (e) => {
 
 // Fluxo principal de chamada ao LLM
 async function sendMessageToLLM(userText, isAutoErrorFix = false) {
-  const { copilotConfig } = await chrome.storage.local.get('copilotConfig');
+  const { copilotConfig } = await ext.storage.local.get('copilotConfig');
   const provider = copilotConfig?.provider || 'gemini';
   const model = copilotConfig?.model || DEFAULT_MODELS[provider];
   const apiKey = copilotConfig?.apiKey || '';

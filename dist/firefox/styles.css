@@ -1,0 +1,27 @@
+.kaggle-ai-fix-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 8px 0;
+  padding: 6px 12px;
+  background-color: #1a2027;
+  color: #20beff;
+  border: 1px solid #20beff;
+  border-radius: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  z-index: 100;
+}
+
+.kaggle-ai-fix-btn:hover {
+  background-color: #20beff;
+  color: #06121e;
+}
+
+.kaggle-ai-fix-btn:active {
+  transform: scale(0.98);
+}
+

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaggle AI Copilot</title>
+  <style>
+    :root {
+      --bg-primary: #0f1419;
+      --bg-secondary: #1a2027;
+      --bg-tertiary: #242c35;
+      --border-color: #2f3944;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent: #20beff;
+      --accent-hover: #0ea5e9;
+      --danger: #ef4444;
+      --success: #10b981;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      font-size: 13px;
+    }
+
+    /* Header & Config Toggle */
+    header {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    .icon-btn {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #2e3844;
+    }
+
+    /* Settings Drawer */
+    #settings-panel {
+      background-color: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #settings-panel.open {
+      display: flex;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    select, input {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #06121e;
+      font-weight: 600;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* Context Bar */
+    .context-bar {
+      background-color: var(--bg-secondary);
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #context-badge {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #context-badge.active {
+      color: var(--success);
+    }
+
+    /* Chat Area */
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      padding: 10px 12px;
+      border-radius: 8px;
+      line-height: 1.5;
+      word-wrap: break-word;
+    }
+
+    .message.user {
+      background-color: #16324a;
+      border: 1px solid #1e496d;
+      align-self: flex-end;
+      max-width: 90%;
+    }
+
+    .message.assistant {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      align-self: stretch;
+    }
+
+    .message.system-alert {
+      background-color: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 12px;
+    }
+
+    /* Code Blocks inside Assistant Messages */
+    .code-wrapper {
+      margin: 8px 0;
+      background-color: #090d11;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .code-header {
+      background-color: #161c23;
+      padding: 4px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .copy-btn:hover {
+      background: var(--bg-tertiary);
+    }
+
+    pre {
+      padding: 10px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.4;
+      color: #e2e8f0;
+    }
+
+    code.inline-code {
+      background-color: var(--bg-tertiary);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+    }
+
+    /* Footer Input */
+    footer {
+      background-color: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    textarea {
+      flex: 1;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      resize: none;
+      height: 56px;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .loading-dots {
+      color: var(--accent);
+      font-style: italic;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">⚡ Kaggle AI Copilot</div>
+    <div style="display: flex; gap: 6px;">
+      <button id="btn-clear" class="icon-btn" title="Limpar conversa">Limpar</button>
+      <button id="btn-toggle-settings" class="icon-btn" title="Configurar Modelo e API Key">⚙️ Config</button>
+    </div>
+  </header>
+
+  <section id="settings-panel">
+    <div class="form-group">
+      <label for="provider-select">Provedor de IA</label>
+      <select id="provider-select">
+        <option value="gemini">Google Gemini (API Oficial)</option>
+        <option value="deepseek">DeepSeek (API Oficial)</option>
+        <option value="ollama">Ollama Local (localhost:11434)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="model-input">Modelo</label>
+      <input type="text" id="model-input" placeholder="Ex: gemini-2.5-flash" />
+    </div>
+
+    <div class="form-group" id="api-key-group">
+      <label for="api-key-input">API Key (salva localmente no navegador)</label>
+      <input type="password" id="api-key-input" placeholder="Cole sua chave de API..." />
+    </div>
+
+    <button id="btn-save-settings" class="btn-primary">Salvar Configurações</button>
+  </section>
+
+  <div class="context-bar">
+    <span id="context-badge">Nenhum contexto de célula capturado</span>
+    <button id="btn-read-notebook" class="icon-btn">📄 Ler Notebook</button>
+  </div>
+
+  <main id="chat-container">
+    <div class="message assistant">
+      Pronto para depurar. Clique em <strong>✨ Corrigir erro com IA</strong> diretamente em qualquer célula com falha no Kaggle, ou clique em <strong>📄 Ler Notebook</strong> para fazer perguntas sobre seu código.
+    </div>
+  </main>
+
+  <footer>
+    <div class="input-row">
+      <textarea id="prompt-input" placeholder="Pergunte sobre o erro, peça feature engineering ou otimização... (Enter envia)"></textarea>
+      <button id="btn-send" class="btn-primary">Enviar</button>
+    </div>
+  </footer>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
+

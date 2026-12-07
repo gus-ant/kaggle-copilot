@@ -1,3 +1,5 @@
+const ext = globalThis.browser ?? globalThis.chrome;
+
 const ERROR_SELECTOR =
   '.jp-OutputArea-output[data-mime-type="application/vnd.jupyter.stderr"], .output_error';
 const CELL_SELECTOR = '.jp-Cell, .cell';
@@ -40,7 +42,7 @@ function injectFixButton(errorEl) {
     const code = extractCellCode(cellEl);
     const error = errorEl.textContent.trim();
 
-    chrome.runtime.sendMessage({
+    ext.runtime.sendMessage({
       type: 'ANALYZE_ERROR',
       payload: { code, error }
     });
@@ -81,7 +83,7 @@ observer.observe(document.body, {
 scanForErrors();
 
 // Responde à solicitação de leitura completa do notebook vinda do Side Panel
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type !== 'EXTRACT_NOTEBOOK') return;
 
   const cells = document.querySelectorAll(CELL_SELECTOR);

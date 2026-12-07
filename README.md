@@ -24,12 +24,22 @@ kaggle-copilot/
 3. Clique em **Carregar sem compactação** (*Load unpacked*) e selecione a pasta `e:\kaggle-copilot`.
 4. Abra um notebook no Kaggle, clique no ícone da extensão (ou no botão **✨ Corrigir erro com IA** em uma célula com falha) e configure seu provedor em **⚙️ Config**.
 
+## Como Instalar no Firefox
+
+1. Caso tenha alterado arquivos-fonte, gere o pacote Firefox (ou use o `dist/firefox/` já incluído):
+   ```powershell
+   .\scripts\build-firefox.ps1
+   ```
+2. Abra `about:debugging#/runtime/this-firefox` no Firefox.
+3. Clique em **Carregar extensão temporária...** (*Load Temporary Add-on...*) e selecione `dist/firefox/manifest.json`.
+4. Abra um notebook no Kaggle e clique no ícone da extensão para abrir a barra lateral (ou use o botão **✨ Corrigir erro com IA** nas células com erro).
+
 ## Usando com Ollama Local
 
-Para permitir requisições da extensão para `http://localhost:11434`, inicie o Ollama com a variável de ambiente `OLLAMA_ORIGINS`:
+Para permitir requisições da extensão (Chrome e Firefox) para `http://localhost:11434`, inicie o Ollama com a variável de ambiente `OLLAMA_ORIGINS`:
 
 ```powershell
-$env:OLLAMA_ORIGINS="chrome-extension://*"
+$env:OLLAMA_ORIGINS="chrome-extension://*,moz-extension://*"
 ollama serve
 ```
 

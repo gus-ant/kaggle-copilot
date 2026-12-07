@@ -604,7 +604,7 @@
     <main class="main">
       <section class="hero" id="visao-geral">
         <div class="badges">
-          <span class="badge badge-accent">Chrome Manifest V3</span>
+          <span class="badge badge-accent">Chrome &amp; Firefox (MV3)</span>
           <span class="badge badge-green">Zero-Backend</span>
           <span class="badge">Vanilla ES2022</span>
           <span class="badge">BYOK + Ollama Local</span>
@@ -616,7 +616,7 @@
         </p>
 
         <div class="quick-links">
-          <a class="btn btn-primary" href="#instalacao">Instalar no Chrome</a>
+          <a class="btn btn-primary" href="#instalacao">Instalar (Chrome &amp; Firefox)</a>
           <a class="btn" href="#arquitetura">Ver Arquitetura</a>
           <a class="btn" href="#mensagens">Contrato de Mensagens</a>
         </div>
@@ -640,10 +640,10 @@
       <section id="instalacao">
         <h2>Instalação e Uso</h2>
         <p>
-          Como o projeto não possui etapa de build, a extensão é carregada diretamente no Google Chrome em modo de desenvolvedor.
+          Como o projeto não possui etapa de build com bundlers, a extensão pode ser carregada diretamente no Google Chrome ou no Mozilla Firefox.
         </p>
 
-        <h3>1. Carregar a extensão no Chrome</h3>
+        <h3>1. Carregar no Google Chrome</h3>
         <ol>
           <li>Abra <code>chrome://extensions</code> no navegador.</li>
           <li>Ative o <strong>Modo do desenvolvedor</strong> no canto superior direito.</li>
@@ -651,7 +651,18 @@
           <li>Abra qualquer notebook no Kaggle. Clique no ícone da extensão na barra do navegador ou no botão <strong>✨ Corrigir erro com IA</strong> em uma célula que falhou.</li>
         </ol>
 
-        <h3>2. Configurar Provedor e Chave de API</h3>
+        <h3>2. Carregar no Mozilla Firefox</h3>
+        <p>
+          O Firefox (109+) utiliza <code>sidebar_action</code> e <code>background.scripts</code> no Manifest V3, definidos em <code>manifest.firefox.json</code> e empacotados em <code>dist/firefox/</code>:
+        </p>
+        <ol>
+          <li>Se você editou os arquivos-fonte, atualize o pacote com <code>.\scripts\build-firefox.ps1</code> (Windows) ou <code>./scripts/build-firefox.sh</code> (Linux/macOS).</li>
+          <li>Abra <code>about:debugging#/runtime/this-firefox</code> no Firefox.</li>
+          <li>Clique em <strong>Carregar extensão temporária...</strong> (<em>Load Temporary Add-on...</em>) e selecione o arquivo <code>dist/firefox/manifest.json</code>.</li>
+          <li>Clique no ícone da extensão na barra do Firefox para abrir a barra lateral (ou clique em <strong>✨ Corrigir erro com IA</strong> nas células com erro).</li>
+        </ol>
+
+        <h3>3. Configurar Provedor e Chave de API</h3>
         <p>
           No Side Panel, clique em <strong>⚙️ Config</strong>. Na primeira abertura (quando ainda não existe <code>copilotConfig</code> em <code>chrome.storage.local</code>), o painel de configurações abre automaticamente. Escolha entre:
         </p>
@@ -661,18 +672,18 @@
           <li><strong>Ollama Local</strong> — oculta o campo de API Key e conecta em <code>http://localhost:11434</code>.</li>
         </ul>
 
-        <h3>3. Usando com Ollama Local</h3>
+        <h3>4. Usando com Ollama Local</h3>
         <p>
-          Por padrão, o daemon do Ollama bloqueia origens de extensões do Chrome. Para permitir requisições vindas do Side Panel, inicie o Ollama com a variável de ambiente <code>OLLAMA_ORIGINS</code>:
+          Por padrão, o daemon do Ollama bloqueia origens de extensões. Para permitir requisições vindas do Chrome e do Firefox, inicie o Ollama com a variável de ambiente <code>OLLAMA_ORIGINS</code>:
         </p>
         <div class="code-block">
           <button class="copy-code-btn" type="button">Copiar</button>
           <pre><code># Windows (PowerShell)
-$env:OLLAMA_ORIGINS="chrome-extension://*"
+$env:OLLAMA_ORIGINS="chrome-extension://*,moz-extension://*"
 ollama serve
 
 # Linux / macOS
-OLLAMA_ORIGINS="chrome-extension://*" ollama serve</code></pre>
+OLLAMA_ORIGINS="chrome-extension://*,moz-extension://*" ollama serve</code></pre>
         </div>
       </section>
 
